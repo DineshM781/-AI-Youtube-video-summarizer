@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Video Summarizer</title>
+
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg:        #000000;
+      --surface:   rgba(28, 28, 30, 0.72);
+      --surface2:  rgba(44, 44, 46, 0.60);
+      --border:    rgba(255, 255, 255, 0.10);
+      --border2:   rgba(255, 255, 255, 0.06);
+      --accent:    #0a84ff;
+      --accent2:   #30d158;
+      --accent3:   #ff375f;
+      --accent4:   #bf5af2;
+      --text1:     #ffffff;
+      --text2:     rgba(255,255,255,0.60);
+      --text3:     rgba(255,255,255,0.35);
+      --blur:      saturate(180%) blur(28px);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --radius-pill:99px;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text1);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      overflow-x: hidden;
+    }
+
+    /* ── Animated mesh background ─────────────────── */
+    .bg-mesh {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      overflow: hidden;
+    }
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.28;
+      animation: drift 18s ease-in-out infinite alternate;
+    }
+    .blob-1 { width:520px; height:520px; background: radial-gradient(circle, #0a84ff 0%, transparent 70%); top:-100px; left:-120px; animation-delay:0s; }
+    .blob-2 { width:420px; height:420px; background: radial-gradient(circle, #bf5af2 0%, transparent 70%); bottom:-80px; right:-80px; animation-delay:-6s; }
+    .blob-3 { width:340px; height:340px; background: radial-gradient(circle, #30d158 0%, transparent 70%); top:50%; left:55%; transform:translate(-50%,-50%); animation-delay:-12s; }
+
+    @keyframes drift {
+      0%   { transform: translate(0,0)   scale(1); }
+      50%  { transform: translate(30px,20px) scale(1.05); }
+      100% { transform: translate(-20px,30px) scale(0.95); }
+    }
+
+    /* ── Card ─────────────────────────────────────── */
+    .card {
+      position: relative; z-index: 1;
+      width: 100%; max-width: 560px;
+      background: var(--surface);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 36px 32px;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 0 .5px rgba(255,255,255,0.08) inset;
+    }
+
+    /* ── Header ───────────────────────────────────── */
+    .header { text-align: center; margin-bottom: 32px; }
+
+    .app-icon {
+      width: 64px; height: 64px;
+      background: linear-gradient(145deg, #ff375f, #ff6b35);
+      border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 16px;
+      font-size: 28px;
+      box-shadow: 0 8px 24px rgba(255,55,95,.40), 0 0 0 1px rgba(255,255,255,.08) inset;
+      animation: iconPop .6s cubic-bezier(.34,1.56,.64,1) both;
+    }
+
+    @keyframes iconPop {
+      from { opacity:0; transform:scale(.6) translateY(10px); }
+      to   { opacity:1; transform:scale(1)  translateY(0); }
+    }
+
+    h1 {
+      font-size: 1.75rem; font-weight: 700;
+      letter-spacing: -.03em; color: var(--text1);
+      margin-bottom: 6px;
+    }
+    .subtitle { font-size: .9rem; color: var(--text2); font-weight: 400; line-height: 1.5; }
+
+    /* ── Divider ──────────────────────────────────── */
+    .divider { height: 1px; background: var(--border2); margin: 24px 0; }
+
+    /* ── Label ────────────────────────────────────── */
+    .field-label {
+      font-size:.72rem; font-weight:600; letter-spacing:.08em;
+      text-transform:uppercase; color:var(--text3);
+      margin-bottom:10px; display:block;
+    }
+
+    /* ── Language Segmented Control ───────────────── */
+    .seg-wrap {
+      background: rgba(118,118,128,0.18);
+      border-radius: var(--radius-md);
+      padding: 3px;
+      display: flex;
+      gap: 2px;
+      margin-bottom: 8px;
+    }
+    .seg-btn {
+      flex: 1; padding: 9px 12px;
+      border: none; border-radius: 11px;
+      background: transparent;
+      color: var(--text2);
+      font-size: .9rem; font-weight: 500;
+      cursor: pointer;
+      transition: all .22s cubic-bezier(.4,0,.2,1);
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      position: relative; overflow: hidden; width: auto;
+      box-shadow: none;
+    }
+    .seg-btn.active {
+      background: rgba(255,255,255,0.14);
+      backdrop-filter: blur(12px);
+      color: var(--text1);
+      box-shadow: 0 2px 8px rgba(0,0,0,.3), 0 0 0 .5px rgba(255,255,255,.12) inset;
+    }
+    .seg-btn:hover:not(.active):not(:disabled) { background: rgba(255,255,255,.06); color: var(--text1); transform: none; }
+    .seg-btn:disabled { opacity:.5; cursor:not-allowed; }
+
+    .lang-flag { font-size: 1.05rem; }
+
+    .detected-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent2);
+      display: inline-block;
+      box-shadow: 0 0 8px var(--accent2);
+      animation: pulse-dot 1.8s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%,100% { transform:scale(1); opacity:1; }
+      50%      { transform:scale(1.5); opacity:.7; }
+    }
+
+    .detect-status {
+      min-height: 22px; margin-bottom: 20px;
+      display: flex; align-items: center; gap: 8px;
+      font-size: .8rem; flex-wrap: wrap;
+    }
+    .badge {
+      display:inline-flex; align-items:center; gap:5px;
+      padding: 3px 10px; border-radius: var(--radius-pill);
+      font-size: .75rem; font-weight: 600; letter-spacing: .01em;
+    }
+    .badge-green { background: rgba(48,209,88,.14); color: var(--accent2); border: 1px solid rgba(48,209,88,.22); }
+    .badge-yellow { background: rgba(255,214,10,.12); color: #ffd60a; border: 1px solid rgba(255,214,10,.2); }
+    .badge-blue { background: rgba(10,132,255,.14); color: var(--accent); border: 1px solid rgba(10,132,255,.22); }
+    .badge-gray  { background: rgba(255,255,255,.06); color: var(--text3); border: 1px solid var(--border2); }
+
+    .spin {
+      width:12px; height:12px; border:2px solid rgba(255,255,255,.2);
+      border-top-color: var(--text2); border-radius:50%;
+      animation: spin .7s linear infinite; display:inline-block;
+    }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    /* ── Input ────────────────────────────────────── */
+    .input-wrap {
+      position: relative; margin-bottom: 14px;
+    }
+    .input-icon {
+      position: absolute; left:14px; top:50%; transform:translateY(-50%);
+      font-size: 1rem; pointer-events:none; color:var(--text3);
+      transition: color .2s;
+    }
+    .url-input {
+      width: 100%; padding: 14px 14px 14px 42px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text1);
+      font-size: .95rem; font-weight: 400;
+      outline: none;
+      transition: all .22s;
+      backdrop-filter: blur(12px);
+    }
+    .url-input::placeholder { color: var(--text3); }
+    .url-input:focus {
+      border-color: var(--accent);
+      background: rgba(10,132,255,.08);
+      box-shadow: 0 0 0 3px rgba(10,132,255,.18);
+    }
+    .url-input:focus + .input-icon, .input-wrap:focus-within .input-icon { color: var(--accent); }
+
+    /* ── Generate Button ──────────────────────────── */
+    .gen-btn {
+      width:100%; padding:15px;
+      background: linear-gradient(135deg, var(--accent), #0040dd);
+      border: none; border-radius: var(--radius-md);
+      color:#fff; font-size:1rem; font-weight:600;
+      cursor:pointer; letter-spacing:-.01em;
+      transition: all .22s cubic-bezier(.4,0,.2,1);
+      display:flex; align-items:center; justify-content:center; gap:8px;
+      box-shadow: 0 4px 20px rgba(10,132,255,.38);
+      position:relative; overflow:hidden;
+    }
+    .gen-btn::before {
+      content:''; position:absolute; inset:0;
+      background:linear-gradient(135deg,rgba(255,255,255,.15),transparent);
+      pointer-events:none;
+    }
+    .gen-btn:hover:not(:disabled) {
+      transform:translateY(-2px);
+      box-shadow: 0 8px 28px rgba(10,132,255,.5);
+    }
+    .gen-btn:active:not(:disabled) { transform:translateY(0); box-shadow:0 2px 10px rgba(10,132,255,.3); }
+    .gen-btn:disabled { opacity:.45; cursor:not-allowed; transform:none; box-shadow:none; }
+
+    /* ── Progress Steps ───────────────────────────── */
+    .progress-wrap {
+      margin-top:24px; padding:20px;
+      background:var(--surface2);
+      border:1px solid var(--border2);
+      border-radius:var(--radius-lg);
+      animation: fadeUp .4s ease both;
+    }
+    .progress-steps {
+      display:flex; flex-direction:column; gap:12px;
+    }
+    .step {
+      display:flex; align-items:center; gap:12px;
+      font-size:.865rem; font-weight:500;
+      color:var(--text3);
+      transition:color .3s;
+    }
+    .step.active { color:var(--text1); }
+    .step.done   { color:var(--accent2); }
+    .step-icon {
+      width:28px; height:28px; border-radius:50%;
+      background:rgba(255,255,255,.06); border:1px solid var(--border2);
+      display:flex; align-items:center; justify-content:center;
+      font-size:.8rem; flex-shrink:0;
+      transition:all .3s;
+    }
+    .step.active .step-icon {
+      background:rgba(10,132,255,.15); border-color:rgba(10,132,255,.35);
+    }
+    .step.done .step-icon {
+      background:rgba(48,209,88,.15); border-color:rgba(48,209,88,.35);
+    }
+
+    /* ── Summary Card ─────────────────────────────── */
+    .summary-card {
+      margin-top:20px;
+      background:var(--surface2);
+      border:1px solid var(--border);
+      border-radius:var(--radius-lg);
+      overflow:hidden;
+      animation: fadeUp .5s cubic-bezier(.4,0,.2,1) both;
+    }
+    .summary-header {
+      padding:16px 20px 12px;
+      border-bottom:1px solid var(--border2);
+      display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
+    }
+    .summary-title {
+      font-size:.95rem; font-weight:600; color:var(--text1);
+      display:flex; align-items:center; gap:8px;
+    }
+    .summary-body {
+      padding:18px 20px;
+      font-size:.93rem; line-height:1.75;
+      color:rgba(255,255,255,.80);
+      white-space: pre-wrap;
+    }
+    .summary-footer {
+      padding:12px 20px;
+      border-top:1px solid var(--border2);
+    }
+
+    /* Error card */
+    .error-card {
+      margin-top:20px;
+      background:rgba(255,55,95,.08);
+      border:1px solid rgba(255,55,95,.22);
+      border-radius:var(--radius-lg);
+      padding:18px 20px;
+      animation:fadeUp .4s ease both;
+    }
+    .error-title { font-size:.9rem; font-weight:600; color:var(--accent3); margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+    .error-body  { font-size:.875rem; color:rgba(255,55,95,.8); line-height:1.6; }
+
+    /* ── PDF Button ───────────────────────────────── */
+    .pdf-btn {
+      width:100%; padding:12px;
+      background:linear-gradient(135deg,#30d158,#00b845);
+      border:none; border-radius:var(--radius-md);
+      color:#fff; font-size:.9rem; font-weight:600;
+      cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px;
+      transition:all .22s;
+      box-shadow:0 4px 16px rgba(48,209,88,.3);
+    }
+    .pdf-btn:hover { transform:translateY(-1px); box-shadow:0 6px 22px rgba(48,209,88,.45); }
+    .pdf-btn:active { transform:none; }
+
+    /* ── Utilities ────────────────────────────────── */
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(14px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    @media(max-width:480px){
+      .card { padding:26px 20px; }
+      h1 { font-size:1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Animated background blobs -->
+  <div class="bg-mesh">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const LANGUAGES = [
+      { code:"en", label:"English", flag:"🇬🇧" },
+      { code:"ta", label:"தமிழ்",   flag:"🇮🇳" },
+    ];
+
+    const STEPS = [
+      { id:"fetch",     label:"Fetching transcript" },
+      { id:"translate", label:"Translating to English" },
+      { id:"summarize", label:"Generating summary" },
+      { id:"output",    label:"Preparing output" },
+    ];
+
+    function useDebounce(value, delay) {
+      const [debouncedValue, setDebouncedValue] = React.useState(value);
+      React.useEffect(() => {
+        const t = setTimeout(() => setDebouncedValue(value), delay);
+        return () => clearTimeout(t);
+      }, [value, delay]);
+      return debouncedValue;
+    }
+
+    function App() {
+      const [url,         setUrl]         = React.useState("");
+      const [language,    setLanguage]    = React.useState("en");
+      const [summary,     setSummary]     = React.useState("");
+      const [langUsed,    setLangUsed]    = React.useState("");
+      const [srcLang,     setSrcLang]     = React.useState("");
+      const [loading,     setLoading]     = React.useState(false);
+      const [isError,     setIsError]     = React.useState(false);
+      const [activeStep,  setActiveStep]  = React.useState(-1);
+      const [doneSteps,   setDoneSteps]   = React.useState([]);
+
+      // Auto-detect state
+      const [detecting,   setDetecting]   = React.useState(false);
+      const [hasTamil,    setHasTamil]    = React.useState(null);
+      const [hasEnglish,  setHasEnglish]  = React.useState(null);
+
+      const summaryRef = React.useRef(null);
+      const debouncedUrl = useDebounce(url, 800);
+
+      // ── Auto-detect languages on URL change ──────
+      React.useEffect(() => {
+        const urlPattern = /(?:v=|\/|youtu\.be\/)([0-9A-Za-z_-]{11})/;
+        if (!urlPattern.test(debouncedUrl)) {
+          setHasTamil(null); setHasEnglish(null); return;
+        }
+        setDetecting(true); setHasTamil(null); setHasEnglish(null);
+        fetch("http://localhost:5000/check-languages", {
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body: JSON.stringify({ url: debouncedUrl })
+        })
+          .then(r => r.json())
+          .then(data => {
+            setHasTamil(data.has_tamil   ?? false);
+            setHasEnglish(data.has_english ?? false);
+          })
+          .catch(() => { setHasTamil(null); setHasEnglish(null); })
+          .finally(() => setDetecting(false));
+      }, [debouncedUrl]);
+
+      // ── Fake step progression during loading ─────
+      const advanceSteps = (outputLang) => {
+        const sequence = outputLang === "ta"
+          ? ["fetch","translate","summarize","output"]
+          : ["fetch","translate","summarize"];
+        let i = 0;
+        const tick = () => {
+          if (i < sequence.length) {
+            setActiveStep(i);
+            i++;
+            setTimeout(tick, i === 1 ? 1000 : i === 2 ? 3000 : 2500);
+          }
+        };
+        tick();
+      };
+
+      // ── Submit ────────────────────────────────────
+      const summarizeVideo = async () => {
+        if (!url.trim()) return;
+        setLoading(true); setSummary(""); setLangUsed(""); setSrcLang("");
+        setIsError(false); setActiveStep(0); setDoneSteps([]);
+        advanceSteps(language);
+
+        try {
+          const res  = await fetch("http://localhost:5000/summarize", {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({ url: url.trim(), language })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "An error occurred.");
+          setSummary(data.summary);
+          setLangUsed(data.language_used || "");
+          setSrcLang(data.transcript_source || "");
+          setDoneSteps(STEPS.map(s=>s.id));
+        } catch(err) {
+          setIsError(true);
+          setSummary(err.message || "Failed to generate summary.");
+        }
+        setLoading(false); setActiveStep(-1);
+      };
+
+      const downloadPDF = () => {
+        // Create an invisible, cleanly styled element specifically for the PDF
+        const printElement = document.createElement("div");
+        printElement.style.padding = "20px";
+        printElement.style.color = "#000000"; // Black text
+        printElement.style.background = "#ffffff"; // White background
+        printElement.style.fontSize = "14px";
+        printElement.style.lineHeight = "1.6";
+        printElement.style.fontFamily = "sans-serif";
+        printElement.style.whiteSpace = "pre-wrap"; // Preserve any paragraphs/newlines
+        printElement.innerText = "Video Summary\n\n" + summary;
+        
+        html2pdf().set({
+          margin: 1, 
+          filename: "Video_Summary.pdf",
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: { scale: 2 },
+          jsPDF: { unit: "in", format: "letter", orientation: "portrait" }
+        }).from(printElement).save();
+      };
+
+      // ── Detect status badges ──────────────────────
+      const renderDetect = () => {
+        if (!url.trim()) return null;
+        if (detecting) return (
+          <span className="badge badge-gray"><span className="spin"/> Detecting languages…</span>
+        );
+        return (
+          <>
+            {hasEnglish === true  && <span className="badge badge-blue">🇬🇧 English found</span>}
+            {hasTamil   === true  && <span className="badge badge-green">🇮🇳 Tamil found</span>}
+            {hasEnglish === false && hasTamil === false && (
+              <span className="badge badge-yellow">⚠️ No transcripts found</span>
+            )}
+          </>
+        );
+      };
+
+      return (
+        <div className="card">
+
+          {/* Header */}
+          <div className="header">
+            <div className="app-icon">▶</div>
+            <h1>AI Video Summarizer</h1>
+            <p className="subtitle">Paste any YouTube link. Choose your output language.</p>
+          </div>
+
+          <div className="divider" />
+
+          {/* Language Segmented Control */}
+          <span className="field-label">Summary Language</span>
+          <div className="seg-wrap">
+            {LANGUAGES.map(lang => (
+              <button
+                key={lang.code}
+                className={`seg-btn ${language === lang.code ? "active" : ""}`}
+                onClick={() => setLanguage(lang.code)}
+                disabled={loading}
+              >
+                <span className="lang-flag">{lang.flag}</span>
+                {lang.label}
+                {lang.code === "ta" && hasTamil === true  && <span className="detected-dot" title="Detected in video"/>}
+                {lang.code === "en" && hasEnglish === true && <span className="detected-dot" title="Detected in video"/>}
+              </button>
+            ))}
+          </div>
+
+          {/* Detect badges */}
+          <div className="detect-status">{renderDetect()}</div>
+
+          {/* URL Input */}
+          <span className="field-label">YouTube URL</span>
+          <div className="input-wrap">
+            <span className="input-icon">🔗</span>
+            <input
+              className="url-input"
+              type="text"
+              placeholder="https://www.youtube.com/watch?v=..."
+              value={url}
+              onChange={e => setUrl(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && !loading && summarizeVideo()}
+            />
+          </div>
+
+          {/* Generate */}
+          <button className="gen-btn" onClick={summarizeVideo} disabled={loading || !url.trim()}>
+            {loading
+              ? <><span className="spin" style={{borderTopColor:"#fff"}}/> Processing…</>
+              : <><span>✦</span> Generate Summary</>
+            }
+          </button>
+
+          {/* Progress Steps */}
+          {loading && (
+            <div className="progress-wrap">
+              <div className="progress-steps">
+                {STEPS.map((step, i) => {
+                  const isDone   = doneSteps.includes(step.id);
+                  const isActive = activeStep === i && !isDone;
+                  return (
+                    <div key={step.id} className={`step ${isDone?"done":""} ${isActive?"active":""}`}>
+                      <div className="step-icon">
+                        {isDone   ? "✓" : isActive ? <span className="spin" style={{width:12,height:12}}/> : "○"}
+                      </div>
+                      {step.label}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Error */}
+          {isError && summary && !loading && (
+            <div className="error-card">
+              <div className="error-title"><span>⚠</span> Error</div>
+              <div className="error-body">{summary}</div>
+            </div>
+          )}
+
+          {/* Summary */}
+          {!isError && summary && !loading && (
+            <div className="summary-card">
+              <div className="summary-header">
+                <span className="summary-title">
+                  <span>📄</span> Summary
+                </span>
+                <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+                  {langUsed && <span className="badge badge-blue">{langUsed}</span>}
+                  {srcLang  && <span className="badge badge-gray" title="Transcript source">📝 {srcLang}</span>}
+                </div>
+              </div>
+              <div className="summary-body" ref={summaryRef}>
+                {summary}
+              </div>
+              <div className="summary-footer">
+                <button className="pdf-btn" onClick={downloadPDF}>
+                  ⬇ Download PDF
+                </button>
+              </div>
+            </div>
+          )}
+
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+flask
+flask-cors
+youtube-transcript-api
+requests
+duckduckgo-search

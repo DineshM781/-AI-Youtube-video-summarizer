@@ -1,0 +1,119 @@
+@import url('https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --bg: #000000;
+  --surface: rgba(28, 28, 30, 0.72);
+  --surface2: rgba(44, 44, 46, 0.60);
+  --border: rgba(255, 255, 255, 0.10);
+  --border2: rgba(255, 255, 255, 0.06);
+  --accent: #0a84ff;
+  --accent2: #30d158;
+  --accent3: #ff375f;
+  --accent4: #bf5af2;
+  --text1: #ffffff;
+  --text2: rgba(255,255,255,0.60);
+  --text3: rgba(255,255,255,0.35);
+  --blur: saturate(180%) blur(28px);
+  --radius-xl: 28px;
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-sm: 10px;
+  --radius-pill: 99px;
+  --shadow-lg: 0 40px 80px rgba(0,0,0,0.6), 0 0 0 .5px rgba(255,255,255,0.08) inset;
+  --input-bg: rgba(255,255,255,0.07);
+  --input-focus: rgba(10,132,255,.08);
+  --btn-shadow: 0 4px 20px rgba(10,132,255,.38);
+  --blend: screen;
+}
+
+.light {
+  --bg: #F5F5F7;
+  --surface: rgba(255, 255, 255, 0.75);
+  --surface2: rgba(240, 240, 242, 0.65);
+  --border: rgba(0, 0, 0, 0.08);
+  --border2: rgba(0, 0, 0, 0.04);
+  --accent: #007aff;
+  --accent2: #34c759;
+  --accent3: #ff3b30;
+  --accent4: #af52de;
+  --text1: #1c1c1e;
+  --text2: rgba(60, 60, 67, 0.80);
+  --text3: rgba(60, 60, 67, 0.50);
+  --blur: saturate(180%) blur(32px);
+  --shadow-lg: 0 24px 64px rgba(0,0,0,0.08), 0 0 0 1px rgba(255,255,255,0.4) inset;
+  --input-bg: rgba(0, 0, 0, 0.04);
+  --input-focus: rgba(0,122,255,.06);
+  --btn-shadow: 0 4px 20px rgba(0,122,255,.25);
+  --blend: normal;
+}
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg);
+  color: var(--text1);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  overflow-x: hidden;
+  transition: background-color 0.5s cubic-bezier(0.4, 0, 0.2, 1), color 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+#root {
+  width: 100%;
+  max-width: 580px;
+  position: relative;
+  z-index: 1;
+}
+
+/* Base Utility Classes */
+.glass-panel {
+  background: var(--surface);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  padding: 36px 32px;
+  position: relative;
+  transition: background 0.5s ease, border-color 0.5s ease, box-shadow 0.5s ease;
+}
+
+@media(max-width: 480px){
+  .glass-panel { padding: 26px 20px; }
+}
+
+.spin {
+  width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,.2);
+  border-top-color: var(--text2); 
+  border-radius: 50%;
+  animation: spin .7s linear infinite; 
+  display: inline-block;
+}
+
+.light .spin {
+  border: 2px solid rgba(0,0,0,.1);
+  border-top-color: var(--text2); 
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* PDF Export hidden element standard styles */
+.pdf-export-container {
+  padding: 24px !important;
+  color: #000 !important;
+  background: #fff !important;
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+  font-family: 'Inter', sans-serif !important;
+  white-space: pre-wrap !important;
+}
